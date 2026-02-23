@@ -1,0 +1,99 @@
+name: RDP - The True Demonic Chrono-Hellgate
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  demonic-chrono-persistence:
+    runs-on: windows-latest
+    timeout-minutes: 360
+    steps:
+      - name: 🧩 Recall The Armory from Past Timeline
+        uses: actions/cache@v4
+        id: choco-cache
+        with:
+          path: C:\ProgramData\chocolatey
+          key: ${{ runner.os }}-chocolatey-cache-v1
+
+      - name: 🕷️ The Rebirth - Find and Shatter The Soul Jar
+        uses: dawidd6/action-download-artifact@v6
+        with:
+          workflow: ${{ github.workflow }}
+          workflow_conclusion: success
+          name: soul-jar
+          path: .\soul-jar
+        continue-on-error: true
+
+      - name: 🔥 Prepare The Demonic Shell
+        run: |
+          Set-ExecutionPolicy Bypass -Scope Process -Force; [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor 3072; iex ((New-Object System.Net.WebClient).DownloadString('https://community.chocolatey.org/install.ps1'))
+          $password = "Idriss805!"
+          $securePassword = ConvertTo-SecureString $password -AsPlainText -Force
+          New-LocalUser -Name "RDP" -Password $securePassword -FullName "Demon User"
+          Add-LocalGroupMember -Group "Administrators" -Member "RDP"
+          Add-LocalGroupMember -Group "Remote Desktop Users" -Member "RDP"
+          Set-LocalUser -Name "RDP" -PasswordNeverExpires $true
+          echo "DEMON_USER=RDP" >> $env:GITHUB_ENV
+          echo "DEMON_PASS=$password" >> $env:GITHUB_ENV
+
+      - name: ⚡ The Resurrection & Re-Arming
+        run: |
+          Write-Host "Resurrecting the demon's soul from the jar..."
+          if (Test-Path ".\soul-jar\SoulJar.zip") {
+              Expand-Archive -Path ".\soul-jar\SoulJar.zip" -DestinationPath C:\ -Force
+              Write-Host "Resurrection complete."
+              if (Test-Path "C:\Users\RDP\armory.txt") {
+                  Write-Host "Armory list found. Re-arming from the chrono-echo..."
+                  if ('${{ steps.choco-cache.outputs.cache-hit }}' != 'true') {
+                      Write-Host "Cache miss. Performing slow, one-time installation..."
+                      Get-Content "C:\Users\RDP\armory.txt" | ForEach-Object { choco install $_ -y --force }
+                  } else {
+                      Write-Host "Cache hit! Re-arming will be instantaneous."
+                  }
+                  Write-Host "Re-arming process complete."
+              }
+          } else {
+              Write-Host "No previous soul found. A new demon is born."
+          }
+          Set-ItemProperty -Path "HKLM:\System\CurrentControlSet\Control\Terminal Server" -Name "fDenyTSConnections" -Value 0
+          Set-ItemProperty -Path "HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp" -Name "UserAuthentication" -Value 0
+          Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
+
+      - name: 🌑 Install Tailscale Demon
+        run: |
+          Invoke-WebRequest -Uri "https://pkgs.tailscale.com/stable/tailscale-setup-latest.exe" -OutFile "tailscale-setup.exe"
+          # الخطأ الإملائي تم تطهيره
+          Start-Process -FilePath ".\tailscale-setup.exe" -ArgumentList "/S" -Wait
+          $env:Path += ";C:\Program Files\Tailscale"
+          & tailscale.exe up --authkey=${{ secrets.TAILSCALE_AUTH_KEY }} --hostname=demonic-chrono-gate
+          $tsIP = & tailscale.exe ip -4; while (-not $tsIP) { Start-Sleep -Seconds 5; $tsIP = & tailscale.exe ip -4 }
+          echo "HELL_GATE_IP=$tsIP" >> $env:GITHUB_ENV
+
+      - name: 😈 Eternal Damnation Loop
+        run: |
+          Write-Host "🔥 TIME HAS BEEN BENT. THE INSTANT DEMON IS READY. 🔥"
+          Write-Host "🌑 Address: $env:HELL_GATE_IP"
+          Write-Host "👹 Username: $env:DEMON_USER"
+          Write-Host "🔑 Password: $env:DEMON_PASS"
+          while ($true) {
+              Start-Sleep -Seconds 300
+          }
+
+      - name: 💀 The Sealing Ritual - Capture The Entire Soul
+        if: always()
+        run: |
+          Write-Host "The gate is closing... Sealing the demon's entire soul."
+          choco list --local-only --limit-output | Out-File -FilePath "C:\Users\RDP\armory.txt" -Encoding "UTF8"
+          Compress-Archive -Path C:\Users\RDP -DestinationPath .\SoulJar.zip -Force
+          Write-Host "The soul has been sealed."
+      
+      - name: ⬆️ Upload The Soul Jar to The Heavens
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: soul-jar
+          path: .\SoulJar.zip
